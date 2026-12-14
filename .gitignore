@@ -1,0 +1,18 @@
+node_modules/
+.next/
+out/
+build/
+.netlify/
+.env
+.env.local
+.env.*.local
+tsconfig.tsbuildinfo
+*.log
+.DS_Store
+
+# Internal agent instructions, planning specs, and raw inspiration assets
+AGENTS.md
+CODEX_KICKOFF.md
+docs/[0-9]*.md
+docs/design-references/
+docs/superpowers/
