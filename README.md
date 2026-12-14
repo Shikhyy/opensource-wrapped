@@ -58,6 +58,57 @@ Every generated Paddock Pass closes on a perforated checkered-flag keepsake card
 
 ## Architecture & Netlify Primitives
 
+```mermaid
+flowchart TD
+  U["Visitor Browser (Three.js 3D Desk)"] -->|POST username + window| API["POST /api/analysis/start"]
+  OAuth["Optional GitHub OAuth (read:user)"] -.->|Encrypted HTTP-only Cookie| API
+
+  API -->|1. Check Recent Cache| DB[("Netlify Database (PostgreSQL)")]
+  API -->|2. Deduplicate In-Flight Requests| GH["GitHub Data Ingestion"]
+
+  GH -->|GraphQL contributionsCollection| GQL["GitHub GraphQL API"]
+  GH -->|REST Profile, Repos, Orgs, PR Merge Details| REST["GitHub REST API"]
+
+  GQL --> ANALYTICS["Deterministic Telemetry Engine (lib/analytics.ts)"]
+  REST --> ANALYTICS
+
+  ANALYTICS -->|Structured Evidence Pack + Metrics| AI["Netlify AI Gateway (OpenAI SDK)"]
+  AI -->|Validate 6 Chapters + Evidence IDs| SNAP["Immutable Report Snapshot"]
+  ANALYTICS --> SNAP
+
+  SNAP -->|Save /r/slug| DB
+  SNAP -->|Render 6 Spreads & PNG Keepsake| U
+```
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant V as Visitor Browser
+  participant S as Next.js API (/api/analysis/start)
+  participant D as Netlify Database
+  participant G as GitHub REST & GraphQL
+  participant A as Netlify AI Gateway
+
+  V->>S: POST { username, periodStart, periodEnd }
+  S->>D: findRecentReport(username, period)
+  alt Fresh cached snapshot exists
+    D-->>S: Return saved snapshot
+    S-->>V: 200 OK (immutable /r/slug)
+  else Cache miss (coalesced by in-flight key)
+    S->>D: createRun(id, status)
+    par Parallel GitHub Fetch with Backoff
+      S->>G: Profile, Orgs, Repos, Authored PRs & Issues
+      S->>G: GraphQL Calendar, Milestones & Repo Signals
+    end
+    G-->>S: Verified GitHub Records
+    S->>S: Compute Deterministic Analytics & Evidence Pack
+    S->>A: Generate 6 Chapters (Strict Evidence IDs, Zero Numbers)
+    A-->>S: Narrative JSON (or Deterministic Fallback)
+    S->>D: saveReport(slug, snapshot)
+    S-->>V: 200 OK (Render 3D Paddock Pass)
+  end
+```
+
 | Layer | Technology | Responsibility |
 |---|---|---|
 | **3D Desk & Book Engine** | Three.js + WebGL2 | Procedural pit-lane asphalt grid, gantry lighting, matte carbon & Rosso Corsa covers, vertex-deformed 3D page curls (`pageCurl.ts`), and responsive DOM spread projection |
